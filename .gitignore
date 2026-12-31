@@ -10,3 +10,9 @@ xcuserdata/
 *.db
 *.csv
 .env*
+
+# Tauri版
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
