@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { age, type Customer, selectCustomers, type Sort, type SortKey } from "../lib/customer";
+import { age, type Customer, phones, selectCustomers, type Sort, type SortKey } from "../lib/customer";
 import { formatDay, fromDb } from "../lib/date";
 import { KANA_ROWS, type KanaRow } from "../lib/kana";
 import { useSetting } from "../lib/useSetting";
@@ -114,7 +114,7 @@ export function CustomerList({ customers, selectedId, onSelect, onRegister, relo
                         <strong>{c.name}</strong>
                       </td>
                       <td>{age(c) === null ? "—" : `${age(c)}歳`}</td>
-                      <td>{c.phone ?? "—"}</td>
+                      <td>{phones(c).length ? phones(c).map((p, i) => <div key={i}>{p}</div>) : "—"}</td>
                       <td>{c.lastVisitedAt ? formatDay(fromDb(c.lastVisitedAt)) : "—"}</td>
                       <td>{c.visitCount}回</td>
                     </tr>

@@ -51,7 +51,9 @@ export function CustomerDetail({ customer, onClose, reload }: Props) {
           <Icon name="birthday" />
           {customer.birthDate ? `${customer.birthDate.replaceAll("-", "/")}${years === null ? "" : `(${years}歳)`}` : "生年月日は未登録"}
         </p>
-        <p><Icon name="phone" />{customer.phone ?? "電話番号は未登録"}</p>
+        {customer.mobilePhone && <p title="携帯電話番号"><Icon name="mobile" />{customer.mobilePhone}</p>}
+        {customer.phone && <p title="電話番号"><Icon name="phone" />{customer.phone}</p>}
+        {!customer.mobilePhone && !customer.phone && <p><Icon name="phone" />電話番号は未登録</p>}
         <div className="inline">
           <button className="button" onClick={() => setModal({ kind: "edit" })}>編集</button>
           <button className="button danger" onClick={() => setModal({ kind: "delete" })}>削除</button>

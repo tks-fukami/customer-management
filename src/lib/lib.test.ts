@@ -4,25 +4,28 @@ import { ageOf, calendarDays, fromDb, withDay } from "./date";
 import { kanaRow } from "./kana";
 
 const customer = (over: Partial<Customer>): Customer => ({
-  id: 1, name: "佐藤 美咲", nameKana: null, birthDate: null, phone: null, visitCount: 0, lastVisitedAt: null, ...over,
+  id: 1, name: "佐藤 美咲", nameKana: null, birthDate: null, phone: null, mobilePhone: null, visitCount: 0, lastVisitedAt: null, ...over,
 });
 
 describe("入力チェック", () => {
   test("保存する形にそろえる", () => {
     const input = validate({
-      name: " 佐藤 美咲 ", nameKana: " さとう ミサキ ", year: "1992", month: "3", day: "14", phone: "090ー1234ー5678",
+      name: " 佐藤 美咲 ", nameKana: " さとう ミサキ ", year: "1992", month: "3", day: "14", phone: "03ー1234ー5678",
+      mobilePhone: "０９０−1234−5678",
     });
     expect(input).toEqual({
-      name: "佐藤 美咲", nameKana: "サトウ ミサキ", birthDate: "1992-03-14", phone: "090-1234-5678",
+      name: "佐藤 美咲", nameKana: "サトウ ミサキ", birthDate: "1992-03-14", phone: "03-1234-5678",
+      mobilePhone: "090-1234-5678",
     });
     expect(validate(toDraft(customer({ ...input })))).toEqual(input);
-    expect(validate({ ...emptyDraft, name: "A" })).toEqual({ name: "A", nameKana: null, birthDate: null, phone: null });
+    expect(validate({ ...emptyDraft, name: "A" })).toEqual({ name: "A", nameKana: null, birthDate: null, phone: null, mobilePhone: null });
   });
 
   test.each([
     [{ name: " " }, "顧客名称"],
     [{ nameKana: "佐藤" }, "フリガナ"],
-    [{ phone: "123" }, "電話番号"],
+    [{ phone: "123" }, /^電話番号/],
+    [{ mobilePhone: "123" }, "携帯電話番号"],
     [{ phone: "090-1234-abcd5678" }, "電話番号"],
     [{ year: "1990" }, "すべて選んで"],
     [{ year: "2023", month: "2", day: "29" }, "正しくありません"],
@@ -33,8 +36,8 @@ describe("入力チェック", () => {
 });
 
 test("検索は表記の違いを無視する", () => {
-  const c = customer({ nameKana: "サトウ ミサキ", phone: "03-1234-5678" });
-  for (const q of ["", "佐藤", "佐藤美咲", "さとう", "サトウミサキ", "サトウ", "031234", "1234-56", "03１２", "03ー12"]) {
+  const c = customer({ nameKana: "サトウ ミサキ", phone: "03-1234-5678", mobilePhone: "090-8765-4321" });
+  for (const q of ["", "佐藤", "佐藤美咲", "さとう", "サトウミサキ", "サトウ", "031234", "1234-56", "03１２", "03ー12", "0908765", "4321"]) {
     expect(matches(c, q), q).toBe(true);
   }
   for (const q of ["田中", "999", "-", "A03"]) expect(matches(c, q), q).toBe(false);

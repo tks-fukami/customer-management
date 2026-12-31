@@ -55,8 +55,12 @@ export function CustomerFields({ draft, onChange }: Props) {
         </div>
       </div>
       <label className="field">
+        <span>携帯電話番号</span>
+        <input type="tel" value={draft.mobilePhone} placeholder="例:090-1234-5678" onChange={(e) => set({ mobilePhone: e.target.value })} />
+      </label>
+      <label className="field">
         <span>電話番号</span>
-        <input type="tel" value={draft.phone} placeholder="例:090-1234-5678" onChange={(e) => set({ phone: e.target.value })} />
+        <input type="tel" value={draft.phone} placeholder="例:03-1234-5678" onChange={(e) => set({ phone: e.target.value })} />
       </label>
     </>
   );

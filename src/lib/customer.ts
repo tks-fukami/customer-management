@@ -7,6 +7,7 @@ export interface Customer {
   nameKana: string | null;
   birthDate: string | null;
   phone: string | null;
+  mobilePhone: string | null;
   visitCount: number;
   lastVisitedAt: string | null;
 }
@@ -22,6 +23,7 @@ export interface CustomerInput {
   nameKana: string | null;
   birthDate: string | null;
   phone: string | null;
+  mobilePhone: string | null;
 }
 
 /** 登録・編集フォームの入力内容。生年月日は年・月・日を別々に持つ */
@@ -32,13 +34,16 @@ export interface CustomerDraft {
   month: string;
   day: string;
   phone: string;
+  mobilePhone: string;
 }
 
-export const emptyDraft: CustomerDraft = { name: "", nameKana: "", year: "", month: "", day: "", phone: "" };
+export const emptyDraft: CustomerDraft = { name: "", nameKana: "", year: "", month: "", day: "", phone: "", mobilePhone: "" };
 
 export function toDraft(c: Customer): CustomerDraft {
   const [year = "", month = "", day = ""] = c.birthDate?.split("-").map((v) => String(Number(v))) ?? [];
-  return { name: c.name, nameKana: c.nameKana ?? "", year, month, day, phone: c.phone ?? "" };
+  return {
+    name: c.name, nameKana: c.nameKana ?? "", year, month, day, phone: c.phone ?? "", mobilePhone: c.mobilePhone ?? "",
+  };
 }
 
 /** 日本語入力で混ざりやすい全角数字や長音・ダッシュを半角にそろえる */
@@ -46,6 +51,16 @@ export const normalizePhone = (s: string) =>
   s.normalize("NFKC").replace(/[ー‐‑‒–—―−]/g, "-").trim();
 
 const digits = (s: string) => s.replace(/\D/g, "");
+
+function validatePhone(label: string, value: string): string | null {
+  const phone = normalizePhone(value);
+  if (!phone) return null;
+  const length = digits(phone).length;
+  if (!/^[\d+\-() ]+$/.test(phone) || length < 10 || length > 15) {
+    throw new Error(`${label}は10〜15桁の数字で入力してください(ハイフン可)。`);
+  }
+  return phone;
+}
 
 /** 保存する形にそろえる。入力に問題があればメッセージ付きのErrorを投げる */
 export function validate(draft: CustomerDraft, today = new Date()): CustomerInput {
@@ -67,14 +82,15 @@ export function validate(draft: CustomerDraft, today = new Date()): CustomerInpu
     birthDate = toBirthDate(y, m, d);
   }
 
-  const phone = normalizePhone(draft.phone);
-  if (phone && (!/^[\d+\-() ]+$/.test(phone) || digits(phone).length < 10 || digits(phone).length > 15)) {
-    throw new Error("電話番号は10〜15桁の数字で入力してください(ハイフン可)。");
-  }
-  return { name, nameKana: nameKana || null, birthDate, phone: phone || null };
+  const mobilePhone = validatePhone("携帯電話番号", draft.mobilePhone);
+  const phone = validatePhone("電話番号", draft.phone);
+  return { name, nameKana: nameKana || null, birthDate, phone, mobilePhone };
 }
 
 export const age = (c: Customer) => (c.birthDate ? ageOf(c.birthDate) : null);
+
+/** 登録されている番号。携帯を先に並べる */
+export const phones = (c: Customer) => [c.mobilePhone, c.phone].filter((p) => p !== null);
 
 export function matches(c: Customer, query: string): boolean {
   const q = searchKey(query);
@@ -82,7 +98,8 @@ export function matches(c: Customer, query: string): boolean {
   if (searchKey(c.name).includes(q) || searchKey(c.nameKana ?? "").includes(q)) return true;
   // 数字とハイフン類だけの入力なら、区切りを無視して電話番号と照合する
   const phone = normalizePhone(q);
-  return /^[\d+\-()]+$/.test(phone) && digits(phone) !== "" && digits(c.phone ?? "").includes(digits(phone));
+  if (!/^[\d+\-()]+$/.test(phone) || digits(phone) === "") return false;
+  return phones(c).some((p) => digits(p).includes(digits(phone)));
 }
 
 /** フリガナがあれば五十音順、なければ名称で並べる */
@@ -93,7 +110,7 @@ const collator = new Intl.Collator("ja");
 const comparators = {
   name: (a: Customer, b: Customer) => collator.compare(sortName(a), sortName(b)),
   age: (a: Customer, b: Customer) => (age(a) ?? -1) - (age(b) ?? -1),
-  phone: (a: Customer, b: Customer) => collator.compare(a.phone ?? "", b.phone ?? ""),
+  phone: (a: Customer, b: Customer) => collator.compare(phones(a)[0] ?? "", phones(b)[0] ?? ""),
   lastVisit: (a: Customer, b: Customer) => collator.compare(a.lastVisitedAt ?? "", b.lastVisitedAt ?? ""),
   visitCount: (a: Customer, b: Customer) => a.visitCount - b.visitCount,
 };

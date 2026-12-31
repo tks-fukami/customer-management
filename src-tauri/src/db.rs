@@ -11,6 +11,7 @@ pub struct CustomerInput {
     /// タイムゾーンで日付がずれないよう "yyyy-MM-dd" の文字列で扱う
     pub birth_date: Option<String>,
     pub phone: Option<String>,
+    pub mobile_phone: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -21,6 +22,7 @@ pub struct Customer {
     pub name_kana: Option<String>,
     pub birth_date: Option<String>,
     pub phone: Option<String>,
+    pub mobile_phone: Option<String>,
     pub visit_count: i64,
     /// UTCの "yyyy-MM-dd HH:mm:ss.SSS"
     pub last_visited_at: Option<String>,
@@ -77,6 +79,12 @@ fn migrate(conn: &mut Connection) -> Result<()> {
         tx.pragma_update(None, "user_version", 1)?;
         tx.commit()?;
     }
+    if version < 2 {
+        let tx = conn.transaction()?;
+        tx.execute_batch("ALTER TABLE customers ADD COLUMN mobilePhone TEXT")?;
+        tx.pragma_update(None, "user_version", 2)?;
+        tx.commit()?;
+    }
     Ok(())
 }
 
@@ -97,7 +105,7 @@ pub fn copy_database(from: &Path, to: &Path) -> std::result::Result<(), String> 
 
 pub fn customers(conn: &Connection) -> Result<Vec<Customer>> {
     conn.prepare(
-        "SELECT c.id, c.name, c.nameKana, c.birthDate, c.phone,
+        "SELECT c.id, c.name, c.nameKana, c.birthDate, c.phone, c.mobilePhone,
                 COUNT(v.id) AS visitCount, MAX(v.visitedAt) AS lastVisitedAt
          FROM customers c LEFT JOIN visits v ON v.customerId = c.id
          GROUP BY c.id ORDER BY c.id DESC",
@@ -109,8 +117,9 @@ pub fn customers(conn: &Connection) -> Result<Vec<Customer>> {
             name_kana: r.get(2)?,
             birth_date: r.get(3)?,
             phone: r.get(4)?,
-            visit_count: r.get(5)?,
-            last_visited_at: r.get(6)?,
+            mobile_phone: r.get(5)?,
+            visit_count: r.get(6)?,
+            last_visited_at: r.get(7)?,
         })
     })?
     .collect()
@@ -118,19 +127,19 @@ pub fn customers(conn: &Connection) -> Result<Vec<Customer>> {
 
 pub fn add_customer(conn: &Connection, c: &CustomerInput) -> Result<i64> {
     conn.execute(
-        "INSERT INTO customers (name, nameKana, birthDate, phone, createdAt, updatedAt)
-         VALUES (?1, ?2, ?3, ?4, strftime('%Y-%m-%d %H:%M:%f', 'now'), strftime('%Y-%m-%d %H:%M:%f', 'now'))",
-        params![c.name, c.name_kana, c.birth_date, c.phone],
+        "INSERT INTO customers (name, nameKana, birthDate, phone, mobilePhone, createdAt, updatedAt)
+         VALUES (?1, ?2, ?3, ?4, ?5, strftime('%Y-%m-%d %H:%M:%f', 'now'), strftime('%Y-%m-%d %H:%M:%f', 'now'))",
+        params![c.name, c.name_kana, c.birth_date, c.phone, c.mobile_phone],
     )?;
     Ok(conn.last_insert_rowid())
 }
 
 pub fn update_customer(conn: &Connection, id: i64, c: &CustomerInput) -> Result<()> {
     must_exist(conn.execute(
-        "UPDATE customers SET name = ?2, nameKana = ?3, birthDate = ?4, phone = ?5,
+        "UPDATE customers SET name = ?2, nameKana = ?3, birthDate = ?4, phone = ?5, mobilePhone = ?6,
                 updatedAt = strftime('%Y-%m-%d %H:%M:%f', 'now')
          WHERE id = ?1",
-        params![id, c.name, c.name_kana, c.birth_date, c.phone],
+        params![id, c.name, c.name_kana, c.birth_date, c.phone, c.mobile_phone],
     )?)
 }
 
@@ -182,7 +191,7 @@ mod tests {
     }
 
     fn input(name: &str) -> CustomerInput {
-        CustomerInput { name: name.into(), name_kana: None, birth_date: None, phone: None }
+        CustomerInput { name: name.into(), name_kana: None, birth_date: None, phone: None, mobile_phone: None }
     }
 
     #[test]
@@ -194,17 +203,20 @@ mod tests {
                 name: "佐藤 美咲".into(),
                 name_kana: Some("サトウ ミサキ".into()),
                 birth_date: Some("1992-03-14".into()),
-                phone: Some("090-0000-0101".into()),
+                phone: Some("03-0000-0101".into()),
+                mobile_phone: Some("090-0000-0101".into()),
             },
         )
         .unwrap();
         let c = &customers(&db).unwrap()[0];
         assert_eq!((c.name.as_str(), c.name_kana.as_deref()), ("佐藤 美咲", Some("サトウ ミサキ")));
         assert_eq!((c.birth_date.as_deref(), c.visit_count), (Some("1992-03-14"), 0));
+        assert_eq!((c.phone.as_deref(), c.mobile_phone.as_deref()), (Some("03-0000-0101"), Some("090-0000-0101")));
 
         update_customer(&db, id, &input("佐藤 美紀")).unwrap();
         let c = &customers(&db).unwrap()[0];
-        assert_eq!((c.name.as_str(), c.name_kana.as_deref(), c.phone.as_deref()), ("佐藤 美紀", None, None));
+        assert_eq!((c.name.as_str(), c.name_kana.as_deref()), ("佐藤 美紀", None));
+        assert_eq!((c.phone.as_deref(), c.mobile_phone.as_deref()), (None, None));
 
         add_visit(&db, id, "2026-12-01T01:00:00.000Z", "").unwrap();
         delete_customer(&db, id).unwrap();
@@ -232,6 +244,23 @@ mod tests {
         assert_eq!(customers(&db).unwrap()[0].last_visited_at.as_deref(), Some("2026-12-01 01:00:00.000"));
         assert!(add_visit(&db, id, "日付ではない", "").is_err());
         assert!(add_visit(&db, 999, "2026-12-01T01:00:00.000Z", "").is_err());
+    }
+
+    #[test]
+    fn version_1_database_keeps_phone_and_gains_mobile() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE customers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, birthDate TEXT,
+                phone TEXT, createdAt DATETIME NOT NULL, updatedAt DATETIME NOT NULL, nameKana TEXT);
+             CREATE TABLE visits (id INTEGER PRIMARY KEY AUTOINCREMENT, customerId INTEGER NOT NULL
+                REFERENCES customers(id) ON DELETE CASCADE, visitedAt DATETIME NOT NULL, memo TEXT NOT NULL DEFAULT '');
+             INSERT INTO customers VALUES (1, '既存', NULL, '03-0000-0101', '2026-01-01', '2026-01-01', 'キゾン');
+             PRAGMA user_version = 1;",
+        )
+        .unwrap();
+        let db = prepare(conn).unwrap();
+        let c = &customers(&db).unwrap()[0];
+        assert_eq!((c.name_kana.as_deref(), c.phone.as_deref(), c.mobile_phone.as_deref()), (Some("キゾン"), Some("03-0000-0101"), None));
     }
 
     #[test]
