@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct CustomerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @AppStorage(TextSize.storageKey) private var textSize = TextSize.medium
     private let store = Result { try CustomerStore.openDefault() }
 
     var body: some Scene {
@@ -23,8 +24,9 @@ struct CustomerApp: App {
                                            description: Text(error.localizedDescription))
                 }
             }
-            .frame(minWidth: 1240, minHeight: 580)
-            .font(.appBody)
+            .frame(minWidth: textSize == .large ? 1330 : 1240, minHeight: 580)
+            .appFont(.body)
+            .environment(\.textSize, textSize)
             .tint(Theme.accent)
             .environment(\.locale, Locale(identifier: "ja_JP"))
             .environment(\.calendar, BirthDate.calendar)

@@ -6,6 +6,7 @@ struct CustomerListView: View {
     @Binding var selection: Int64?
     let onRegister: () -> Void
 
+    @Environment(\.textSize) private var textSize
     @State private var customers: [CustomerSummary]?
     @State private var query = ""
     /// nil は「全」
@@ -50,7 +51,7 @@ struct CustomerListView: View {
 
     private var header: some View {
         HStack(spacing: 12) {
-            Text("顧客一覧").font(.appTitle)
+            Text("顧客一覧").appFont(.title)
             Text("\(visible.count)件").foregroundStyle(.secondary)
             Spacer()
             HStack(spacing: 6) {
@@ -64,7 +65,7 @@ struct CustomerListView: View {
                 }
             }
             .padding(8)
-            .frame(maxWidth: 290)
+            .frame(maxWidth: 290 * textSize.scale)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
         }
@@ -115,16 +116,16 @@ struct CustomerListView: View {
                 TableColumn("顧客名称", value: \.nameSortKey) { row in
                     VStack(alignment: .leading, spacing: 1) {
                         if !row.nameKana.isEmpty {
-                            Text(row.nameKana).font(.appCaption).foregroundStyle(.secondary)
+                            Text(row.nameKana).appFont(.caption).foregroundStyle(.secondary)
                         }
                         Text(row.name).fontWeight(.medium)
                     }
                 }
-                    .width(min: 115, ideal: 145)
+                    .width(min: 115 * textSize.scale, ideal: 145 * textSize.scale)
                 TableColumn("年齢", value: \.ageSortKey) { Text($0.age.map { "\($0)歳" } ?? "—") }
-                    .width(min: 48, ideal: 50)
+                    .width(min: 48 * textSize.scale, ideal: 50 * textSize.scale)
                 TableColumn("電話番号", value: \.phone) { Text($0.phone.isEmpty ? "—" : $0.phone).monospacedDigit() }
-                    .width(min: 122, ideal: 130)
+                    .width(min: 122 * textSize.scale, ideal: 130 * textSize.scale)
                 TableColumn("最終来店日", value: \.lastVisitSortKey) { row in
                     if let date = row.lastVisitedAt {
                         Text(date, format: .dateTime.year().month(.twoDigits).day(.twoDigits))
@@ -132,10 +133,11 @@ struct CustomerListView: View {
                         Text("—")
                     }
                 }
-                .width(min: 94, ideal: 98)
+                .width(min: 94 * textSize.scale, ideal: 98 * textSize.scale)
                 TableColumn("来店回数", value: \.visitCount) { Text("\($0.visitCount)回") }
-                    .width(min: 62, ideal: 65)
+                    .width(min: 62 * textSize.scale, ideal: 65 * textSize.scale)
             }
+            .id(textSize) // 列幅と行の高さを作り直す
             .alternatingRowBackgrounds(.disabled)
             .scrollContentBackground(.hidden)
             .clipShape(RoundedRectangle(cornerRadius: 12))

@@ -1,16 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// macOS標準の文字サイズより2pt大きくしたもの
-extension Font {
-    static let appTitle = Font.system(size: 24, weight: .bold)
-    static let appTitle2 = Font.system(size: 19, weight: .bold)
-    static let appHeadline = Font.system(size: 15, weight: .bold)
-    static let appBody = Font.system(size: 15)
-    static let appCallout = Font.system(size: 14)
-    static let appCaption = Font.system(size: 12)
-}
-
 /// ティールブルーを基調にした配色
 enum Theme {
     /// ボタンや強調表示。白文字を載せるので、ダークモードでも明るくしすぎない

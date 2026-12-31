@@ -54,9 +54,9 @@ struct CustomerDetailView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     if !summary.nameKana.isEmpty {
-                        Text(summary.nameKana).font(.appCaption).foregroundStyle(.secondary)
+                        Text(summary.nameKana).appFont(.caption).foregroundStyle(.secondary)
                     }
-                    Text(summary.name).font(.appTitle2)
+                    Text(summary.name).appFont(.title2)
                 }
                 .textSelection(.enabled)
                 Spacer()
@@ -83,7 +83,7 @@ struct CustomerDetailView: View {
 
     private var visitForm: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("来店を記録").font(.appHeadline).foregroundStyle(Theme.accentText)
+            Text("来店を記録").appFont(.headline).foregroundStyle(Theme.accentText)
             DateField(label: "来店日時", date: $visitDate, includesTime: true)
             TextField("メモ(任意)", text: $memo).textFieldStyle(.roundedBorder)
             Button("記録する") {
@@ -99,7 +99,7 @@ struct CustomerDetailView: View {
 
     private var history: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("来店履歴(\(visits.count)回)").font(.appHeadline).foregroundStyle(Theme.accentText)
+            Text("来店履歴(\(visits.count)回)").appFont(.headline).foregroundStyle(Theme.accentText)
             if visits.isEmpty {
                 Text("来店履歴はまだありません").foregroundStyle(.secondary)
             }

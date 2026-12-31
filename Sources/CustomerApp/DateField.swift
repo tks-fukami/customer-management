@@ -17,7 +17,6 @@ struct DateField: NSViewRepresentable {
         picker.datePickerElements = includesTime ? [.yearMonthDay, .hourMinute] : .yearMonthDay
         picker.calendar = BirthDate.calendar
         picker.locale = Locale(identifier: "ja_JP")
-        picker.font = .systemFont(ofSize: 15)
         picker.target = context.coordinator
         picker.action = #selector(Coordinator.changed(_:))
         picker.setAccessibilityLabel(label)
@@ -27,6 +26,7 @@ struct DateField: NSViewRepresentable {
     func updateNSView(_ picker: NSDatePicker, context: Context) {
         context.coordinator.date = $date
         picker.maxDate = maxDate
+        picker.font = .systemFont(ofSize: AppFont.body.points(context.environment.textSize))
         if picker.dateValue != date { picker.dateValue = date }
     }
 

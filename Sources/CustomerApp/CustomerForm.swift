@@ -24,7 +24,7 @@ struct CustomerFields: View {
                         }
                     }
                 }
-                .frame(height: 28)
+                .frame(height: 32)
             }
             field("電話番号") {
                 TextField("例:090-1234-5678", text: $input.phone)
@@ -37,7 +37,7 @@ struct CustomerFields: View {
 
     private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.appCallout.weight(.semibold))
+            Text(title).appFont(.callout, weight: .semibold)
             content().accessibilityLabel(title)
         }
     }
@@ -51,7 +51,7 @@ struct RegisterView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("顧客登録").font(.appTitle)
+            Text("顧客登録").appFont(.title)
             VStack(alignment: .leading, spacing: 28) {
                 CustomerFields(input: $draft)
                 HStack {
@@ -92,7 +92,7 @@ struct EditSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("顧客情報の編集").font(.appTitle2)
+            Text("顧客情報の編集").appFont(.title2)
             CustomerFields(input: $input)
             HStack {
                 Spacer()
@@ -109,7 +109,7 @@ struct EditSheet: View {
         }
         .padding(24)
         .frame(width: 500)
-        .font(.appBody)
+        .appFont(.body)
         .tint(Theme.accent)
         .errorAlert($error)
     }

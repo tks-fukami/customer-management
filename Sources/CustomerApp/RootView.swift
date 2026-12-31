@@ -21,6 +21,7 @@ enum Screen: CaseIterable {
 
 struct RootView: View {
     let store: CustomerStore
+    @AppStorage(TextSize.storageKey) private var textSize = TextSize.medium
     @State private var screen = Screen.list
     @State private var selection: Int64?
     // 画面を切り替えても入力途中の内容が消えないよう、ここで持つ
@@ -49,7 +50,7 @@ struct RootView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("顧客管理")
-                .font(.appTitle2)
+                .appFont(.title2)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 16)
             ForEach(Screen.allCases, id: \.self) { item in
@@ -59,7 +60,7 @@ struct RootView: View {
                     } icon: {
                         Image(systemName: item.icon).frame(width: 22)
                     }
-                    .font(.appBody.weight(screen == item ? .semibold : .regular))
+                    .appFont(.body, weight: screen == item ? .semibold : .regular)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -70,12 +71,38 @@ struct RootView: View {
                 .accessibilityAddTraits(screen == item ? .isSelected : [])
             }
             Spacer()
+            textSizePicker
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
         .padding(.top, 52) // ウインドウの閉じるボタンなどを避ける
+        .padding(.bottom, 20)
         .frame(width: 200)
         .frame(maxHeight: .infinity)
         .background(Theme.sidebar)
+    }
+
+    private var textSizePicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("文字サイズ").appFont(.callout)
+            HStack(spacing: 4) {
+                ForEach(TextSize.allCases, id: \.self) { size in
+                    let isSelected = textSize == size
+                    Button { textSize = size } label: {
+                        Text(size.label)
+                            .fontWeight(isSelected ? .bold : .regular)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                            .background(.white.opacity(isSelected ? 0.25 : 0), in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("文字サイズ \(size.label)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+            .padding(3)
+            .background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
+        }
     }
 }
