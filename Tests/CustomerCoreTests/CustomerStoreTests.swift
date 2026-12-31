@@ -113,3 +113,23 @@ private func input(_ name: String, phone: String = "", birth: String? = nil) -> 
     ]
     for (text, row) in cases { #expect(KanaRow(text) == row, "\(text)") }
 }
+
+@Test func memoKeepsLineBreaks() throws {
+    let store = try CustomerStore(path: nil)
+    let id = try store.addCustomer(input("佐藤")).id!
+    try store.addVisit(customerId: id, at: Date(), memo: "\n1行目\n\n3行目\n")
+    #expect(try store.visits(customerId: id).map(\.memo) == ["1行目\n\n3行目"])
+}
+
+@Test func updateVisitChangesOnlyThatVisit() throws {
+    let store = try CustomerStore(path: nil)
+    let id = try store.addCustomer(input("佐藤")).id!
+    let old = Date(timeIntervalSince1970: 1_700_000_000), new = old.addingTimeInterval(86400)
+    let target = try store.addVisit(customerId: id, at: old, memo: "変更前")
+    try store.addVisit(customerId: id, at: old, memo: "そのまま")
+    try store.updateVisit(id: target.id!, at: new, memo: " 変更後\n2行目\n")
+    let visits = try store.visits(customerId: id)
+    #expect(visits.map(\.memo) == ["変更後\n2行目", "そのまま"])
+    #expect(visits.map(\.visitedAt) == [new, old])
+    #expect(try store.summaries()[0].lastVisitedAt == new)
+}

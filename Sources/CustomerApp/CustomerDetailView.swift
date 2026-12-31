@@ -12,6 +12,7 @@ struct CustomerDetailView: View {
     @State private var memo = ""
     @State private var editing = false
     @State private var confirmingDelete = false
+    @State private var visitToEdit: Visit?
     @State private var visitToDelete: Visit?
     @State private var error: String?
 
@@ -32,6 +33,9 @@ struct CustomerDetailView: View {
         }
         .sheet(isPresented: $editing) {
             EditSheet(store: store, id: summary.id, input: CustomerInput(summary.customer))
+        }
+        .sheet(item: $visitToEdit) { visit in
+            VisitEditSheet(store: store, visitID: visit.id!, visit: visit)
         }
         .confirmationDialog("「\(summary.name)」を削除しますか?", isPresented: $confirmingDelete) {
             Button("削除する", role: .destructive) { attempt { try store.deleteCustomer(id: summary.id) } }
@@ -85,7 +89,7 @@ struct CustomerDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("来店を記録").appFont(.headline).foregroundStyle(Theme.accentText)
             DateField(label: "来店日時", date: $visitDate, includesTime: true)
-            TextField("メモ(任意)", text: $memo).textFieldStyle(.roundedBorder)
+            MemoEditor(placeholder: "メモ(任意)", text: $memo)
             Button("記録する") {
                 attempt {
                     try store.addVisit(customerId: summary.id, at: visitDate, memo: memo)
@@ -111,7 +115,9 @@ struct CustomerDetailView: View {
                                 Text(visit.visitedAt, format: .dateTime.year().month(.twoDigits).day(.twoDigits).hour().minute())
                                     .fontWeight(.medium)
                                 if !visit.memo.isEmpty {
-                                    Text(visit.memo).foregroundStyle(.secondary)
+                                    Text(visit.memo)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             Spacer()
@@ -122,6 +128,14 @@ struct CustomerDetailView: View {
                         }
                         .padding(10)
                         .background(Theme.background, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                        .onTapGesture(count: 2) { visitToEdit = visit }
+                        .contextMenu {
+                            Button("編集") { visitToEdit = visit }
+                            Button("削除", role: .destructive) { visitToDelete = visit }
+                        }
+                        .accessibilityAction(named: "編集") { visitToEdit = visit }
+                        .help("ダブルクリックで編集")
                     }
                 }
             }

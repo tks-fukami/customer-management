@@ -110,6 +110,15 @@ public final class CustomerStore: Sendable {
         }
     }
 
+    public func updateVisit(id: Int64, at date: Date, memo: String) throws {
+        try db.write { db in
+            var v = try Visit.find(db, key: id)
+            v.visitedAt = date
+            v.memo = memo.trimmingCharacters(in: .whitespacesAndNewlines)
+            try v.update(db)
+        }
+    }
+
     public func deleteVisit(id: Int64) throws {
         _ = try db.write { try Visit.deleteOne($0, key: id) }
     }
