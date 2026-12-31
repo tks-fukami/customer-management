@@ -23,13 +23,13 @@ struct CustomerApp: App {
                                            description: Text(error.localizedDescription))
                 }
             }
-            .frame(minWidth: 1180, minHeight: 580)
+            .frame(minWidth: 1240, minHeight: 580)
             .font(.appBody)
             .tint(Theme.accent)
             .environment(\.locale, Locale(identifier: "ja_JP"))
             .environment(\.calendar, BirthDate.calendar)
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 1240, height: 700)
+        .defaultSize(width: 1300, height: 700)
     }
 }

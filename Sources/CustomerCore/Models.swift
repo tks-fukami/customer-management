@@ -54,6 +54,7 @@ public struct CustomerSummary: Identifiable, Equatable, Sendable, FetchableRecor
     // 並べ替え用(未登録は最小として扱う)
     /// フリガナがあれば五十音順、なければ名称で並べる
     public var nameSortKey: String { customer.nameKana ?? name }
+    public var kanaRow: KanaRow { KanaRow(nameSortKey) }
     public var ageSortKey: Int { age ?? -1 }
     public var lastVisitSortKey: Date { lastVisitedAt ?? .distantPast }
 

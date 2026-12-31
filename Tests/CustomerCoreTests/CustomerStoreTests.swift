@@ -104,3 +104,12 @@ private func input(_ name: String, phone: String = "", birth: String? = nil) -> 
     let s = try #require(try CustomerStore(path: path).summaries().first)
     #expect(s.name == "既存" && s.visitCount == 1 && s.customer.nameKana == nil)
 }
+
+@Test func kanaRowUsesFirstCharacter() {
+    let cases: [(String, KanaRow)] = [
+        ("アイダ", .a), ("ヴィトン", .a), ("ガトウ", .ka), ("さとう", .sa), ("ヂカワ", .ta), ("ナカ", .na),
+        ("バンドウ", .ha), ("パク", .ha), ("ハヤシ", .ha), ("ミ", .ma), ("ユイ", .ya), ("ロ", .ra), ("ワタナベ", .wa),
+        ("サトウ", .sa), ("佐藤", .other), ("ABC", .other), ("", .other),
+    ]
+    for (text, row) in cases { #expect(KanaRow(text) == row, "\(text)") }
+}
