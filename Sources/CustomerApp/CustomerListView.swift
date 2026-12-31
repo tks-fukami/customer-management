@@ -22,22 +22,23 @@ struct CustomerListView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 16) {
-                header
-                HStack(alignment: .top, spacing: 12) {
-                    kanaTabs
-                    content.frame(maxWidth: .infinity, maxHeight: .infinity).card()
+        GeometryReader { geometry in
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 16) {
+                    header
+                    HStack(alignment: .top, spacing: 12) {
+                        kanaTabs
+                        content.frame(maxWidth: .infinity, maxHeight: .infinity).card()
+                    }
                 }
-            }
-            .padding(24)
+                .padding(24)
 
-            if let selected = visible.first(where: { $0.id == selection }) {
-                CustomerDetailView(store: store, summary: selected) { selection = nil }
-                    .id(selected.id)
-                    .frame(width: 310)
-                    .background(Theme.card)
-                    .overlay(alignment: .leading) { Theme.border.frame(width: 1) }
+                if let selected = visible.first(where: { $0.id == selection }) {
+                    ResizableDetail(availableWidth: geometry.size.width) {
+                        CustomerDetailView(store: store, summary: selected) { selection = nil }
+                            .id(selected.id)
+                    }
+                }
             }
         }
         .task {
