@@ -20,10 +20,7 @@ struct VisitEditSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("来店記録の編集").appFont(.title2)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("来店日時").appFont(.callout, weight: .semibold)
-                DateField(label: "来店日時", date: $date, includesTime: true)
-            }
+            VisitDateTimeField(date: $date)
             VStack(alignment: .leading, spacing: 6) {
                 Text("メモ").appFont(.callout, weight: .semibold)
                 MemoEditor(placeholder: "メモ(任意)", text: $memo, height: 180)

@@ -6,7 +6,7 @@ import SwiftUI
 struct DateField: NSViewRepresentable {
     let label: String
     @Binding var date: Date
-    var includesTime = false
+    var elements: NSDatePicker.ElementFlags = .yearMonthDay
     var maxDate: Date?
 
     func makeCoordinator() -> Coordinator { Coordinator(date: $date) }
@@ -14,7 +14,7 @@ struct DateField: NSViewRepresentable {
     func makeNSView(context: Context) -> NSDatePicker {
         let picker = NSDatePicker()
         picker.datePickerStyle = .textFieldAndStepper
-        picker.datePickerElements = includesTime ? [.yearMonthDay, .hourMinute] : .yearMonthDay
+        picker.datePickerElements = elements
         picker.calendar = BirthDate.calendar
         picker.locale = Locale(identifier: "ja_JP")
         picker.target = context.coordinator

@@ -133,3 +133,11 @@ private func input(_ name: String, phone: String = "", birth: String? = nil) -> 
     #expect(visits.map(\.visitedAt) == [new, old])
     #expect(try store.summaries()[0].lastVisitedAt == new)
 }
+
+@Test func changingVisitDayKeepsTime() throws {
+    let cal = BirthDate.calendar
+    let date = try #require(cal.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 13, minute: 45)))
+    let day = try #require(cal.date(from: DateComponents(year: 2026, month: 2, day: 3)))
+    let expected = cal.date(from: DateComponents(year: 2026, month: 2, day: 3, hour: 13, minute: 45))
+    #expect(VisitDate.changingDay(of: date, to: day) == expected)
+}

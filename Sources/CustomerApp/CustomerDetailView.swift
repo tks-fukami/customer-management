@@ -88,7 +88,7 @@ struct CustomerDetailView: View {
     private var visitForm: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("来店を記録").appFont(.headline).foregroundStyle(Theme.accentText)
-            DateField(label: "来店日時", date: $visitDate, includesTime: true)
+            VisitDateTimeField(date: $visitDate)
             MemoEditor(placeholder: "メモ(任意)", text: $memo)
             Button("記録する") {
                 attempt {
