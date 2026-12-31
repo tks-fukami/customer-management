@@ -8,7 +8,8 @@ struct CustomerListView: View {
 
     @State private var customers: [CustomerSummary]?
     @State private var query = ""
-    @State private var sortOrder: [KeyPathComparator<CustomerSummary>] = []
+    // 最初はフリガナの昇順(五十音順)で表示する
+    @State private var sortOrder: [KeyPathComparator<CustomerSummary>] = [KeyPathComparator(\.nameSortKey)]
     @State private var error: String?
 
     private var visible: [CustomerSummary] {
