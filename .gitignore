@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+build/
+.swiftpm/
+xcuserdata/
+
+# 顧客データを誤ってコミットしないため
+*.sqlite
+*.sqlite-*
+*.db
+*.csv
+.env*

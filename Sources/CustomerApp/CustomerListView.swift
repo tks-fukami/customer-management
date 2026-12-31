@@ -1,0 +1,100 @@
+import CustomerCore
+import SwiftUI
+
+struct CustomerListView: View {
+    let store: CustomerStore
+    @Binding var selection: Int64?
+    let onRegister: () -> Void
+
+    @State private var customers: [CustomerSummary]?
+    @State private var query = ""
+    @State private var sortOrder: [KeyPathComparator<CustomerSummary>] = []
+    @State private var error: String?
+
+    private var visible: [CustomerSummary] {
+        (customers ?? []).filter { $0.matches(query) }.sorted(using: sortOrder)
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 16) {
+                header
+                content.frame(maxWidth: .infinity, maxHeight: .infinity).card()
+            }
+            .padding(24)
+
+            if let selected = visible.first(where: { $0.id == selection }) {
+                CustomerDetailView(store: store, summary: selected) { selection = nil }
+                    .id(selected.id)
+                    .frame(width: 310)
+                    .background(Theme.card)
+                    .overlay(alignment: .leading) { Theme.border.frame(width: 1) }
+            }
+        }
+        .task {
+            do {
+                for try await value in store.observeSummaries() { customers = value }
+            } catch is CancellationError {
+            } catch { self.error = error.localizedDescription }
+        }
+        .errorAlert($error)
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Text("顧客一覧").font(.appTitle)
+            Text("\(visible.count)件").foregroundStyle(.secondary)
+            Spacer()
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("名称・電話番号で検索", text: $query).textFieldStyle(.plain)
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("検索をクリア")
+                }
+            }
+            .padding(8)
+            .frame(maxWidth: 260)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if customers == nil {
+            ProgressView()
+        } else if customers?.isEmpty == true {
+            ContentUnavailableView {
+                Label("顧客がまだ登録されていません", systemImage: "person.2")
+            } actions: {
+                Button("顧客を登録する", action: onRegister).buttonStyle(PrimaryButtonStyle())
+            }
+        } else if visible.isEmpty {
+            ContentUnavailableView("該当する顧客が見つかりません", systemImage: "magnifyingglass")
+        } else {
+            Table(visible, selection: $selection, sortOrder: $sortOrder) {
+                TableColumn("顧客名称", value: \.name) { Text($0.name).fontWeight(.medium) }
+                    .width(min: 115, ideal: 145)
+                TableColumn("年齢", value: \.ageSortKey) { Text($0.age.map { "\($0)歳" } ?? "—") }
+                    .width(min: 48, ideal: 50)
+                TableColumn("電話番号", value: \.phone) { Text($0.phone.isEmpty ? "—" : $0.phone).monospacedDigit() }
+                    .width(min: 122, ideal: 130)
+                TableColumn("最終来店日", value: \.lastVisitSortKey) { row in
+                    if let date = row.lastVisitedAt {
+                        Text(date, format: .dateTime.year().month(.twoDigits).day(.twoDigits))
+                    } else {
+                        Text("—")
+                    }
+                }
+                .width(min: 94, ideal: 98)
+                TableColumn("来店回数", value: \.visitCount) { Text("\($0.visitCount)回") }
+                    .width(min: 62, ideal: 65)
+            }
+            .alternatingRowBackgrounds(.disabled)
+            .scrollContentBackground(.hidden)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+        }
+    }
+}
