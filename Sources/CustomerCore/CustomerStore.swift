@@ -21,7 +21,7 @@ public final class CustomerStore: Sendable {
         return try CustomerStore(path: dir.appending(path: "customers.sqlite").path(percentEncoded: false))
     }
 
-    private static var migrator: DatabaseMigrator {
+    static var migrator: DatabaseMigrator {
         var m = DatabaseMigrator()
         m.registerMigration("v1") { db in
             try db.create(table: "customers") { t in
@@ -40,6 +40,11 @@ public final class CustomerStore: Sendable {
                 t.column("memo", .text).notNull().defaults(to: "")
             }
         }
+        m.registerMigration("v2-nameKana") { db in
+            try db.alter(table: "customers") { t in
+                t.add(column: "nameKana", .text)
+            }
+        }
         return m
     }
 
@@ -50,7 +55,7 @@ public final class CustomerStore: Sendable {
         let v = try input.validated()
         let now = Date()
         return try db.write { db in
-            var c = Customer(id: nil, name: v.name, birthDate: v.birthDate, phone: v.phone,
+            var c = Customer(id: nil, name: v.name, nameKana: v.nameKana, birthDate: v.birthDate, phone: v.phone,
                              createdAt: now, updatedAt: now)
             try c.insert(db)
             return c
@@ -62,6 +67,7 @@ public final class CustomerStore: Sendable {
         try db.write { db in
             var c = try Customer.find(db, key: id)
             c.name = v.name
+            c.nameKana = v.nameKana
             c.birthDate = v.birthDate
             c.phone = v.phone
             c.updatedAt = Date()

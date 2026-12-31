@@ -47,7 +47,7 @@ struct CustomerListView: View {
             Spacer()
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("名称・電話番号で検索", text: $query).textFieldStyle(.plain)
+                TextField("名称・フリガナ・電話番号で検索", text: $query).textFieldStyle(.plain)
                 if !query.isEmpty {
                     Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
                         .buttonStyle(.plain)
@@ -56,7 +56,7 @@ struct CustomerListView: View {
                 }
             }
             .padding(8)
-            .frame(maxWidth: 260)
+            .frame(maxWidth: 290)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border))
         }
@@ -75,7 +75,14 @@ struct CustomerListView: View {
             ContentUnavailableView("該当する顧客が見つかりません", systemImage: "magnifyingglass")
         } else {
             Table(visible, selection: $selection, sortOrder: $sortOrder) {
-                TableColumn("顧客名称", value: \.name) { Text($0.name).fontWeight(.medium) }
+                TableColumn("顧客名称", value: \.nameSortKey) { row in
+                    VStack(alignment: .leading, spacing: 1) {
+                        if !row.nameKana.isEmpty {
+                            Text(row.nameKana).font(.appCaption).foregroundStyle(.secondary)
+                        }
+                        Text(row.name).fontWeight(.medium)
+                    }
+                }
                     .width(min: 115, ideal: 145)
                 TableColumn("年齢", value: \.ageSortKey) { Text($0.age.map { "\($0)歳" } ?? "—") }
                     .width(min: 48, ideal: 50)

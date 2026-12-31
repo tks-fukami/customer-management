@@ -8,6 +8,7 @@ extension Font {
     static let appHeadline = Font.system(size: 15, weight: .bold)
     static let appBody = Font.system(size: 15)
     static let appCallout = Font.system(size: 14)
+    static let appCaption = Font.system(size: 12)
 }
 
 /// ティールブルーを基調にした配色

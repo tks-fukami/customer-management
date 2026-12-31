@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import Testing
 @testable import CustomerCore
 
@@ -65,4 +66,41 @@ private func input(_ name: String, phone: String = "", birth: String? = nil) -> 
     let s = try store.summaries()[0]
     for q in ["", "すずき", "スズキ一郎", "031234", "1234-56", "03１２"] { #expect(s.matches(q), "\(q)") }
     for q in ["田中", "999", "-", "A03"] { #expect(!s.matches(q), "\(q)") }
+}
+
+@Test func kanaIsNormalizedSearchableAndSortable() throws {
+    let store = try CustomerStore(path: nil)
+    func add(_ name: String, _ kana: String) throws -> Int64 {
+        var i = input(name)
+        i.nameKana = kana
+        return try store.addCustomer(i).id!
+    }
+    let id = try add("佐藤 美咲", " さとう ミサキ ")
+    _ = try add("相田 サリー", "アイダ サリー")
+    let all = try store.summaries()
+    let sato = try #require(all.first { $0.id == id })
+    #expect(sato.nameKana == "サトウ ミサキ")
+    for q in ["さとう", "サトウミサキ", "サトウ", "佐藤"] { #expect(sato.matches(q), "\(q)") }
+    #expect(all.contains { $0.matches("さりー") })
+    #expect(all.sorted { $0.nameSortKey < $1.nameSortKey }.map(\.name) == ["相田 サリー", "佐藤 美咲"])
+
+    #expect(throws: ValidationError.invalidKana) { try add("佐藤", "佐藤") }
+    try store.updateCustomer(id: id, input("佐藤 美咲"))
+    #expect(try store.summaries().first { $0.id == id }?.customer.nameKana == nil)
+}
+
+@Test func existingDataSurvivesKanaMigration() throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).sqlite").path()
+    defer { try? FileManager.default.removeItem(atPath: path) }
+    do {
+        let db = try DatabaseQueue(path: path)
+        try CustomerStore.migrator.migrate(db, upTo: "v1")
+        try db.write {
+            try $0.execute(sql: "INSERT INTO customers(name, createdAt, updatedAt) VALUES ('既存', '2026-01-01 00:00:00.000', '2026-01-01 00:00:00.000')")
+            try $0.execute(sql: "INSERT INTO visits(customerId, visitedAt) VALUES (1, '2026-01-02 00:00:00.000')")
+        }
+        try db.close()
+    }
+    let s = try #require(try CustomerStore(path: path).summaries().first)
+    #expect(s.name == "既存" && s.visitCount == 1 && s.customer.nameKana == nil)
 }

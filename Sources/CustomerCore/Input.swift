@@ -28,8 +28,24 @@ public enum TextNormalizer {
     /// 全角半角・大文字小文字・ひらがなカタカナ・空白の違いをなくす
     static func searchKey(_ s: String) -> String {
         let folded = s.precomposedStringWithCompatibilityMapping.lowercased()
-        let hiragana = folded.applyingTransform(.hiraganaToKatakana, reverse: true) ?? folded
+        let hiragana = shiftKana(folded, from: 0x30A1...0x30F6, by: -0x60)
         return hiragana.filter { !$0.isWhitespace }
+    }
+
+    /// ひらがな・半角カナも全角カタカナにそろえる
+    static func kana(_ s: String) -> String {
+        shiftKana(s.precomposedStringWithCompatibilityMapping, from: 0x3041...0x3096, by: 0x60)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// ひらがなとカタカナはUnicode上で0x60ずれて並んでいる。長音「ー」は変えない
+    private static func shiftKana(_ s: String, from range: ClosedRange<UInt32>, by offset: Int) -> String {
+        var result = String.UnicodeScalarView()
+        for scalar in s.unicodeScalars {
+            let shifted = range.contains(scalar.value) ? Unicode.Scalar(UInt32(Int(scalar.value) + offset)) : nil
+            result.append(shifted ?? scalar)
+        }
+        return String(result)
     }
 
     static func digits(_ s: String) -> String {
@@ -53,11 +69,12 @@ public enum TextNormalizer {
 }
 
 public enum ValidationError: LocalizedError, Equatable {
-    case emptyName, invalidPhone, futureBirthDate
+    case emptyName, invalidKana, invalidPhone, futureBirthDate
 
     public var errorDescription: String? {
         switch self {
         case .emptyName: "顧客名称を入力してください。"
+        case .invalidKana: "フリガナはカタカナかひらがなで入力してください(漢字は使えません)。"
         case .invalidPhone: "電話番号は10〜15桁の数字で入力してください(ハイフン可)。"
         case .futureBirthDate: "生年月日に未来の日付は指定できません。"
         }
@@ -67,6 +84,7 @@ public enum ValidationError: LocalizedError, Equatable {
 /// 登録・編集フォームの入力内容
 public struct CustomerInput: Equatable, Sendable {
     public var name = ""
+    public var nameKana = ""
     public var hasBirthDate = false
     public var birthDate = BirthDate.date(from: "1990-01-01")!
     public var phone = ""
@@ -75,6 +93,7 @@ public struct CustomerInput: Equatable, Sendable {
 
     public init(_ customer: Customer) {
         name = customer.name
+        nameKana = customer.nameKana ?? ""
         phone = customer.phone ?? ""
         if let date = customer.birthDate.flatMap(BirthDate.date(from:)) {
             hasBirthDate = true
@@ -84,6 +103,7 @@ public struct CustomerInput: Equatable, Sendable {
 
     struct Validated {
         var name: String
+        var nameKana: String?
         var birthDate: String?
         var phone: String?
     }
@@ -91,6 +111,11 @@ public struct CustomerInput: Equatable, Sendable {
     func validated() throws -> Validated {
         let name = self.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw ValidationError.emptyName }
+
+        let kana = TextNormalizer.kana(nameKana)
+        guard !kana.unicodeScalars.contains(where: \.properties.isIdeographic) else {
+            throw ValidationError.invalidKana
+        }
 
         let phone = TextNormalizer.phone(self.phone)
         if !phone.isEmpty {
@@ -102,6 +127,7 @@ public struct CustomerInput: Equatable, Sendable {
         if hasBirthDate && birthDate > Date() { throw ValidationError.futureBirthDate }
         return Validated(
             name: name,
+            nameKana: kana.isEmpty ? nil : kana,
             birthDate: hasBirthDate ? BirthDate.string(from: birthDate) : nil,
             phone: phone.isEmpty ? nil : phone
         )

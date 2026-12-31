@@ -52,7 +52,13 @@ struct CustomerDetailView: View {
     private var profile: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
-                Text(summary.name).font(.appTitle2).textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 2) {
+                    if !summary.nameKana.isEmpty {
+                        Text(summary.nameKana).font(.appCaption).foregroundStyle(.secondary)
+                    }
+                    Text(summary.name).font(.appTitle2)
+                }
+                .textSelection(.enabled)
                 Spacer()
                 Button(action: onClose) { Image(systemName: "xmark") }
                     .buttonStyle(.plain)

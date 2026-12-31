@@ -11,6 +11,9 @@ struct CustomerFields: View {
             field("顧客名称(必須)") {
                 TextField("例:山田 花子", text: $input.name).focused($nameFocused)
             }
+            field("フリガナ") {
+                TextField("例:ヤマダ ハナコ", text: $input.nameKana)
+            }
             field("生年月日") {
                 HStack {
                     Toggle("登録する", isOn: $input.hasBirthDate)
