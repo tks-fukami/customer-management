@@ -3,6 +3,7 @@ import { CustomerFields } from "./components/CustomerFields";
 import { CustomerList } from "./components/CustomerList";
 import { ErrorDialog } from "./components/Dialog";
 import { Icon } from "./components/Icon";
+import { ImportScreen } from "./components/ImportScreen";
 import { api, errorMessage } from "./lib/api";
 import { type Customer, emptyDraft, validate } from "./lib/customer";
 import { useSetting } from "./lib/useSetting";
@@ -12,7 +13,7 @@ type TextSize = keyof typeof TEXT_SIZES;
 const isTextSize = (v: unknown): v is TextSize => typeof v === "string" && v in TEXT_SIZES;
 
 export function App() {
-  const [screen, setScreen] = useState<"list" | "register">("list");
+  const [screen, setScreen] = useState<"list" | "register" | "import">("list");
   const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   // 画面を切り替えても入力途中の内容が消えないよう、ここで持つ
@@ -55,6 +56,9 @@ export function App() {
         <button aria-current={screen === "register" ? "page" : undefined} onClick={() => setScreen("register")}>
           <Icon name="personAdd" />顧客登録
         </button>
+        <button aria-current={screen === "import" ? "page" : undefined} onClick={() => setScreen("import")}>
+          <Icon name="upload" />CSV取り込み
+        </button>
         <div className="text-size" role="group" aria-labelledby="text-size-label">
           <span id="text-size-label">文字サイズ</span>
           <div className="segments">
@@ -75,6 +79,8 @@ export function App() {
           onRegister={() => setScreen("register")}
           reload={reload}
         />
+      ) : screen === "import" ? (
+        <ImportScreen customers={customers ?? []} reload={reload} onFinish={() => setScreen("list")} />
       ) : (
         <main className="page">
           <h2>顧客登録</h2>

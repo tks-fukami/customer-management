@@ -14,6 +14,12 @@ pub struct CustomerInput {
     pub mobile_phone: Option<String>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ImportRow {
+    pub customer: CustomerInput,
+    pub memo: String,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Customer {
@@ -134,6 +140,20 @@ pub fn add_customer(conn: &Connection, c: &CustomerInput) -> Result<i64> {
     Ok(conn.last_insert_rowid())
 }
 
+/// CSVの取り込み。途中で失敗したら1件も登録しない。履歴の日時はすべて取り込んだ時刻にする
+pub fn import_customers(conn: &mut Connection, rows: &[ImportRow]) -> Result<usize> {
+    let tx = conn.transaction()?;
+    let now: String = tx.query_row("SELECT strftime('%Y-%m-%d %H:%M:%f', 'now')", [], |r| r.get(0))?;
+    for row in rows {
+        let id = add_customer(&tx, &row.customer)?;
+        if !row.memo.trim().is_empty() {
+            add_visit(&tx, id, &now, &row.memo)?;
+        }
+    }
+    tx.commit()?;
+    Ok(rows.len())
+}
+
 pub fn update_customer(conn: &Connection, id: i64, c: &CustomerInput) -> Result<()> {
     must_exist(conn.execute(
         "UPDATE customers SET name = ?2, nameKana = ?3, birthDate = ?4, phone = ?5, mobilePhone = ?6,
@@ -244,6 +264,24 @@ mod tests {
         assert_eq!(customers(&db).unwrap()[0].last_visited_at.as_deref(), Some("2026-12-01 01:00:00.000"));
         assert!(add_visit(&db, id, "日付ではない", "").is_err());
         assert!(add_visit(&db, 999, "2026-12-01T01:00:00.000Z", "").is_err());
+    }
+
+    #[test]
+    fn import_is_all_or_nothing() {
+        let mut db = memory();
+        let row = |name: &str, memo: &str| ImportRow { customer: input(name), memo: memo.into() };
+        assert_eq!(import_customers(&mut db, &[row("佐藤", "1行目\n2行目"), row("鈴木", "カット"), row("田中", " ")]).unwrap(), 3);
+        let list = customers(&db).unwrap();
+        assert_eq!(list.iter().map(|c| c.visit_count).collect::<Vec<_>>(), [0, 1, 1]);
+        assert_eq!(list[1].last_visited_at, list[2].last_visited_at);
+        assert_eq!(visits(&db, list[2].id).unwrap()[0].memo, "1行目\n2行目");
+
+        db.execute_batch(
+            "CREATE TRIGGER fail BEFORE INSERT ON customers WHEN NEW.name = '失敗' BEGIN SELECT RAISE(ABORT, 'x'); END",
+        )
+        .unwrap();
+        assert!(import_customers(&mut db, &[row("途中", ""), row("失敗", "")]).is_err());
+        assert_eq!(customers(&db).unwrap().len(), 3);
     }
 
     #[test]

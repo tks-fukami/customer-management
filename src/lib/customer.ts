@@ -50,9 +50,9 @@ export function toDraft(c: Customer): CustomerDraft {
 export const normalizePhone = (s: string) =>
   s.normalize("NFKC").replace(/[ー‐‑‒–—―−]/g, "-").trim();
 
-const digits = (s: string) => s.replace(/\D/g, "");
+export const digits = (s: string) => s.replace(/\D/g, "");
 
-function validatePhone(label: string, value: string): string | null {
+export function validatePhone(label: string, value: string): string | null {
   const phone = normalizePhone(value);
   if (!phone) return null;
   const length = digits(phone).length;
@@ -62,29 +62,39 @@ function validatePhone(label: string, value: string): string | null {
   return phone;
 }
 
+export function validateKana(value: string): string | null {
+  const kana = toKatakana(value);
+  if (/\p{Ideographic}/u.test(kana)) {
+    throw new Error("フリガナはカタカナかひらがなで入力してください(漢字は使えません)。");
+  }
+  return kana || null;
+}
+
+export function validateBirthDate(y: number, m: number, d: number, today = new Date()): string {
+  const date = new Date(y, m - 1, d);
+  if (date.getMonth() !== m - 1 || date.getDate() !== d) throw new Error("生年月日が正しくありません。");
+  if (date > today) throw new Error("生年月日に未来の日付は指定できません。");
+  return toBirthDate(y, m, d);
+}
+
 /** 保存する形にそろえる。入力に問題があればメッセージ付きのErrorを投げる */
 export function validate(draft: CustomerDraft, today = new Date()): CustomerInput {
   const name = draft.name.trim();
   if (!name) throw new Error("顧客名称を入力してください。");
 
-  const nameKana = toKatakana(draft.nameKana);
-  if (/\p{Ideographic}/u.test(nameKana)) {
-    throw new Error("フリガナはカタカナかひらがなで入力してください(漢字は使えません)。");
-  }
+  const nameKana = validateKana(draft.nameKana);
 
   const parts = [draft.year, draft.month, draft.day];
   let birthDate: string | null = null;
   if (parts.some(Boolean)) {
     if (!parts.every(Boolean)) throw new Error("生年月日は年・月・日をすべて選んでください。");
     const [y, m, d] = parts.map(Number);
-    if (new Date(y, m - 1, d).getMonth() !== m - 1) throw new Error("生年月日が正しくありません。");
-    if (new Date(y, m - 1, d) > today) throw new Error("生年月日に未来の日付は指定できません。");
-    birthDate = toBirthDate(y, m, d);
+    birthDate = validateBirthDate(y, m, d, today);
   }
 
   const mobilePhone = validatePhone("携帯電話番号", draft.mobilePhone);
   const phone = validatePhone("電話番号", draft.phone);
-  return { name, nameKana: nameKana || null, birthDate, phone, mobilePhone };
+  return { name, nameKana, birthDate, phone, mobilePhone };
 }
 
 export const age = (c: Customer) => (c.birthDate ? ageOf(c.birthDate) : null);
