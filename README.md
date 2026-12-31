@@ -43,6 +43,8 @@ npm run tauri build   # 配布用にビルド
 
 ビルドしたものは `src-tauri/target/release/bundle/` にできます。Windows版はWindows上でビルドします。
 
+`main` に送ると、GitHub ActionsがWindows用インストーラーとMac用アプリ(Appleシリコン用)を作ります。Actionsの実行結果の「Artifacts」からダウンロードできます(GitHubへのログインが必要)。
+
 テスト:
 
 ```sh
@@ -58,3 +60,7 @@ cargo test --manifest-path src-tauri/Cargo.toml  # 保存処理
 Macでは初回起動時に、Swift版のデータ(`~/Library/Application Support/CustomerManagement/`)があれば複製して引き継ぎます。元のファイルは変更しません。
 
 環境変数 `CUSTOMER_DB_PATH` で別のファイルを指定できます(動作確認用)。
+
+## ライセンス
+
+このリポジトリはソースコードを公開していますが、オープンソースではありません。無断での利用・改変・再配布はご遠慮ください。
