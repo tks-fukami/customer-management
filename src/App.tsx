@@ -4,6 +4,7 @@ import { CustomerList } from "./components/CustomerList";
 import { ErrorDialog } from "./components/Dialog";
 import { Icon } from "./components/Icon";
 import { ImportScreen } from "./components/ImportScreen";
+import { LicenseScreen } from "./components/LicenseScreen";
 import { api, errorMessage } from "./lib/api";
 import { type Customer, emptyDraft, validate } from "./lib/customer";
 import { useSetting } from "./lib/useSetting";
@@ -13,7 +14,7 @@ type TextSize = keyof typeof TEXT_SIZES;
 const isTextSize = (v: unknown): v is TextSize => typeof v === "string" && v in TEXT_SIZES;
 
 export function App() {
-  const [screen, setScreen] = useState<"list" | "register" | "import">("list");
+  const [screen, setScreen] = useState<"list" | "register" | "import" | "licenses">("list");
   const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   // 画面を切り替えても入力途中の内容が消えないよう、ここで持つ
@@ -69,6 +70,9 @@ export function App() {
             ))}
           </div>
         </div>
+        <button aria-current={screen === "licenses" ? "page" : undefined} onClick={() => setScreen("licenses")}>
+          <Icon name="document" />ライセンス
+        </button>
       </nav>
 
       {screen === "list" ? (
@@ -81,6 +85,8 @@ export function App() {
         />
       ) : screen === "import" ? (
         <ImportScreen customers={customers ?? []} reload={reload} onFinish={() => setScreen("list")} />
+      ) : screen === "licenses" ? (
+        <LicenseScreen />
       ) : (
         <main className="page">
           <h2>顧客登録</h2>
