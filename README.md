@@ -24,8 +24,6 @@
 - 保存: Rust + SQLite(`src-tauri/`)
 - データはすべてPCの中に保存し、外部には送信しません。PC間の同期もしません
 
-`Sources/`、`Tests/`、`scripts/`、`Package.swift` は、Mac専用だったSwift版です。
-
 ## 開発に必要なもの
 
 - Node.js(バージョンは `.tool-versions`)
@@ -57,7 +55,7 @@ cargo test --manifest-path src-tauri/Cargo.toml  # 保存処理
 - Mac: `~/Library/Application Support/local.customer-manager/customers.sqlite`
 - Windows: `%APPDATA%\local.customer-manager\customers.sqlite`
 
-Macでは初回起動時に、Swift版のデータ(`~/Library/Application Support/CustomerManagement/`)があれば複製して引き継ぎます。元のファイルは変更しません。
+Macでは初回起動時に、以前のSwift版のデータ(`~/Library/Application Support/CustomerManagement/`)があれば複製して引き継ぎます。元のファイルは変更しません。
 
 環境変数 `CUSTOMER_DB_PATH` で別のファイルを指定できます(動作確認用)。
 
